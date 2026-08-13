@@ -317,6 +317,7 @@ const VOLUME_MAX = 100;
 const VOLUME_LOSS_THRESHOLD = 15; // 体积≥15才可能触发损失，5和10永不分裂
 const MERGE_RATIO = 2;  // 大球体积 >= 小球体积 * 2 才合并
 let RADIUS_SCALE = 3.8; // 半径 = sqrt(体积) * 此系数
+let screenScale = 1.0; // 屏幕自适应缩放
 let initialBallCount = 35; // 起始球数量，默认35
 let maxBallCount = 100; // 动态计算的最大球数量
 
@@ -342,6 +343,15 @@ let W, H;
 function resizeCanvas() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight - document.getElementById('info-bar').offsetHeight;
+  // 根据屏幕大小自适应缩放：以 1920x1080 为基准，最小边缩放
+  const baseW = 1920, baseH = 1080;
+  screenScale = Math.min(W / baseW, H / baseH, 1.0);
+  // 手机端球数量也要减少
+  if (W < 600) {
+    initialBallCount = Math.min(initialBallCount, 15);
+  } else if (W < 900) {
+    initialBallCount = Math.min(initialBallCount, 25);
+  }
   calcMaxBallCount();
 }
 window.addEventListener('resize', resizeCanvas);
@@ -697,7 +707,7 @@ class Ball {
   }
 
   get radius() {
-    return Math.sqrt(this.volume) * RADIUS_SCALE;
+    return Math.sqrt(this.volume) * RADIUS_SCALE * screenScale;
   }
 
   get mass() {
