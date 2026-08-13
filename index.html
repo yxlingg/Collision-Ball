@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
+<html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>碰撞球 - 合并与损失</title>
@@ -22,14 +21,17 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 20px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 12px;
     background: rgba(20,20,40,0.9);
     border-bottom: 1px solid #333;
     flex-shrink: 0;
   }
   #info-bar .stat {
     font-size: 14px;
-    margin: 0 12px;
+    margin: 0 6px;
+    white-space: nowrap;
   }
   #info-bar .stat span {
     color: #ffcc00;
@@ -40,15 +42,26 @@
     background: #334;
     color: #ddd;
     border: 1px solid #555;
-    padding: 5px 16px;
+    padding: 5px 12px;
     border-radius: 4px;
     cursor: pointer;
     font-size: 13px;
-    margin-left: 8px;
+    margin-left: 4px;
     transition: background 0.2s;
+    white-space: nowrap;
   }
   #info-bar .btn:hover { background: #445; }
   #info-bar .btn.active { background: #5a3; border-color: #7c5; }
+  #info-bar .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  #info-bar .slider-group input[type="range"] {
+    width: 50px;
+    cursor: pointer;
+    vertical-align: middle;
+  }
   #legend {
     display: flex;
     align-items: center;
@@ -67,6 +80,34 @@
     height: 10px;
     border-radius: 50%;
     display: inline-block;
+  }
+
+  /* 平板及以下 */
+  @media (max-width: 900px) {
+    #info-bar { padding: 4px 8px; gap: 4px; }
+    #info-bar .stat { font-size: 12px; margin: 0 4px; }
+    #info-bar .stat span { font-size: 14px; }
+    #info-bar .btn { padding: 4px 10px; font-size: 12px; }
+    #info-bar .slider-group input[type="range"] { width: 40px; }
+  }
+
+  /* 手机横屏或小平板 */
+  @media (max-width: 600px) {
+    #info-bar { justify-content: center; }
+    #legend { display: none; }
+    #info-bar .stat { font-size: 11px; margin: 0 3px; }
+    #info-bar .stat span { font-size: 13px; }
+    #info-bar .btn { padding: 3px 8px; font-size: 11px; margin-left: 2px; }
+    #info-bar .slider-group input[type="range"] { width: 36px; }
+  }
+
+  /* 手机竖屏 */
+  @media (max-width: 400px) {
+    #info-bar { padding: 3px 4px; gap: 2px; }
+    #info-bar .stat { font-size: 10px; margin: 0 2px; }
+    #info-bar .stat span { font-size: 12px; }
+    #info-bar .btn { padding: 2px 6px; font-size: 10px; }
+    #info-bar .slider-group input[type="range"] { width: 30px; }
   }
   canvas {
     display: block;
@@ -88,38 +129,196 @@
     z-index: 10;
   }
   #message.show { opacity: 1; }
+
+  /* 设置面板 */
+  #settings-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 320px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: rgba(15, 15, 35, 0.97);
+    border: 1px solid #444;
+    border-radius: 10px;
+    padding: 16px;
+    z-index: 100;
+    color: #ddd;
+    font-size: 13px;
+    display: none;
+    box-shadow: 0 0 30px rgba(0,0,0,0.7);
+  }
+  #settings-panel.show { display: block; }
+  #settings-panel h3 {
+    text-align: center;
+    margin-bottom: 12px;
+    font-size: 16px;
+    color: #ffcc00;
+  }
+  #settings-panel .section-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #aaa;
+    padding: 6px 0;
+    cursor: pointer;
+    border-bottom: 1px solid #333;
+    margin-bottom: 4px;
+    user-select: none;
+  }
+  #settings-panel .section-title::before {
+    content: '▼ ';
+    font-size: 10px;
+  }
+  #settings-panel .section-title.collapsed::before {
+    content: '▶ ';
+  }
+  #settings-panel .section-body {
+    padding: 2px 0 8px 8px;
+  }
+  #settings-panel .section-body.collapsed {
+    display: none;
+  }
+  #settings-panel label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  #settings-panel label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+  #settings-panel .mode-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0 8px;
+    padding-top: 10px;
+    border-top: 1px solid #333;
+  }
+  #settings-panel .mode-btn {
+    background: #334;
+    color: #ddd;
+    border: 1px solid #555;
+    padding: 6px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  #settings-panel .mode-btn.active {
+    background: #5a3;
+    border-color: #7c5;
+  }
+  #settings-panel .close-btn {
+    display: block;
+    margin: 10px auto 0;
+    background: #444;
+    color: #ddd;
+    border: 1px solid #666;
+    padding: 6px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  #settings-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4);
+    z-index: 99;
+    display: none;
+  }
+  #settings-overlay.show { display: block; }
 </style>
 </head>
 <body>
 
 <div id="info-bar">
-  <div style="display:flex;align-items:center;">
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
     <div class="stat">球数量: <span id="ballCount">0</span></div>
     <div class="stat">最大球: <span id="maxBall">-</span></div>
     <div class="stat">损失触发次数: <span id="lossCount">0</span></div>
-    <div class="stat" style="display:flex;align-items:center;gap:4px;margin-left:16px;">
+    <div class="stat slider-group">
       损失倍率:
-      <input type="range" id="lossSlider" min="0.1" max="3" step="0.1" value="1" oninput="updateLossMultiplier(this.value)" style="width:70px;cursor:pointer;vertical-align:middle;">
+      <input type="range" id="lossSlider" min="0.1" max="3" step="0.1" value="1" oninput="updateLossMultiplier(this.value)">
       <span id="lossMultVal" style="color:#ffcc00;font-weight:bold;font-size:14px;">1.0x</span>
     </div>
+    <div class="stat slider-group">
+      球大小:
+      <input type="range" id="radiusSlider" min="1" max="8" step="0.1" value="3.8" oninput="updateRadiusScale(this.value)">
+      <span id="radiusVal" style="color:#ffcc00;font-weight:bold;font-size:14px;">3.8</span>
+    </div>
+    <div class="stat slider-group">
+      起始数量:
+      <input type="range" id="countSlider" min="0" max="100" step="1" value="35" oninput="updateInitialBallCount(this.value)">
+      <span id="countVal" style="color:#ffcc00;font-weight:bold;font-size:14px;">35</span>
+    </div>
+    <label class="stat" style="display:flex;align-items:center;gap:3px;cursor:pointer;">
+      <input type="checkbox" id="showNumbersCheck" checked="" onchange="toggleShowNumbers(this.checked)" style="vertical-align:middle;">
+      <span>显示数字</span>
+    </label>
   </div>
   <div id="legend"></div>
   <div>
     <button class="btn" id="btnPause" onclick="togglePause()">暂停</button>
     <button class="btn" id="btnSpeed" onclick="toggleSpeed()">加速</button>
     <button class="btn" onclick="resetGame()">重置</button>
+    <button class="btn" id="btnSettings" onclick="toggleSettings()">设置</button>
   </div>
 </div>
 
 <canvas id="canvas"></canvas>
 <div id="message"></div>
+<div id="settings-overlay" onclick="toggleSettings()"></div>
+<div id="settings-panel">
+  <h3>特效设置</h3>
+  <div class="section-title" onclick="toggleSection(this)">物理效果</div>
+  <div class="section-body">
+    <label><input type="checkbox" data-key="squash" checked="" onchange="updateEffect(this)"> 碰撞挤压变形</label>
+    <label><input type="checkbox" data-key="gravity" checked="" onchange="updateEffect(this)"> 引力吸引</label>
+    <label><input type="checkbox" data-key="friction" onchange="updateEffect(this)"> 摩擦力/阻尼</label>
+    <label><input type="checkbox" data-key="elasticityLoss" onchange="updateEffect(this)"> 弹性系数衰减</label>
+    <label><input type="checkbox" data-key="mildGravity" onchange="updateEffect(this)"> 轻微重力</label>
+    <label><input type="checkbox" data-key="noMerge" onchange="updateEffect(this)"> 不合并不碎裂（仅弹性碰撞）</label>
+  </div>
+  <div class="section-title" onclick="toggleSection(this)">视觉特效</div>
+  <div class="section-body">
+    <label><input type="checkbox" data-key="naturalBall" checked="" onchange="updateEffect(this)"> 自然球体渲染</label>
+    <label><input type="checkbox" data-key="mergeFlash" checked="" onchange="updateEffect(this)"> 合并闪光</label>
+    <label><input type="checkbox" data-key="particles" onchange="updateEffect(this)"> 碰撞粒子飞溅</label>
+    <label><input type="checkbox" data-key="glow" onchange="updateEffect(this)"> 球体发光</label>
+    <label><input type="checkbox" data-key="mergeRipple" onchange="updateEffect(this)"> 合并光晕波纹</label>
+    <label><input type="checkbox" data-key="trail" onchange="updateEffect(this)"> 拖尾效果</label>
+    <label><input type="checkbox" data-key="dust" onchange="updateEffect(this)"> 背景微尘</label>
+    <label><input type="checkbox" data-key="shake" onchange="updateEffect(this)"> 屏幕震动</label>
+  </div>
+  <div class="section-title" onclick="toggleSection(this)">交互玩法</div>
+  <div class="section-body">
+    <label><input type="checkbox" data-key="clickAdd" onchange="updateEffect(this)"> 点击画布添加球</label>
+    <label><input type="checkbox" data-key="dragThrow" onchange="updateEffect(this)"> 拖拽甩球</label>
+    <label><input type="checkbox" data-key="longPressAttract" onchange="updateEffect(this)"> 长按吸引球体</label>
+  </div>
+  <div class="mode-row">
+    <button class="mode-btn active" id="modeRelax" onclick="switchMode('relax')">解压模式</button>
+    <button class="mode-btn" id="modeClassic" onclick="switchMode('classic')">经典模式</button>
+  </div>
+  <button class="close-btn" onclick="toggleSettings()">关闭</button>
+</div>
 
 <script>
 // ==================== 常量与配置 ====================
 const VOLUME_MAX = 100;
 const VOLUME_LOSS_THRESHOLD = 15; // 体积≥15才可能触发损失，5和10永不分裂
 const MERGE_RATIO = 2;  // 大球体积 >= 小球体积 * 2 才合并
-const RADIUS_SCALE = 3.8; // 半径 = sqrt(体积) * 此系数
+let RADIUS_SCALE = 3.8; // 半径 = sqrt(体积) * 此系数
+let initialBallCount = 35; // 起始球数量，默认35
+let maxBallCount = 100; // 动态计算的最大球数量
 
 // 初始配置：10个等级
 const INITIAL_BALLS = [
@@ -143,6 +342,7 @@ let W, H;
 function resizeCanvas() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight - document.getElementById('info-bar').offsetHeight;
+  calcMaxBallCount();
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
@@ -176,13 +376,170 @@ const LOSS_TABLE = {
 // ==================== 全局状态 ====================
 let balls = [];
 let paused = false;
-let speedMultiplier = 4; // 默认4倍速
-let speedLevel = 1; // 0=4x, 1=4x(default), 2=8x, 3=12x, 4=16x, 5=20x, 6=40x, 7=100x
-const SPEED_LEVELS = [4, 8, 12, 16, 20, 40, 100];
+let speedMultiplier = 20; // 默认20倍速
+let speedLevel = 5; // 0=2x, 1=4x, 2=8x, 3=12x, 4=16x, 5=20x(default), 6=40x, 7=60x, 8=80x, 9=100x
+const SPEED_LEVELS = [2, 4, 8, 12, 16, 20, 40, 60, 80, 100];
 let lossTriggerCount = 0;
 let lossMultiplier = 1.0; // 分裂倍率，默认1.0，可调范围0.1~3.0
+let showNumbers = true; // 是否显示球身上和碰撞时的数字
 let frameCount = 0;
 let lastTime = 0;
+
+// ==================== 特效状态 ====================
+let mode = 'relax'; // 'classic' | 'relax'
+const effects = {
+  squash: true,        // 碰撞挤压变形
+  gravity: true,       // 引力吸引
+  friction: false,     // 摩擦力/阻尼
+  elasticityLoss: false, // 弹性系数衰减
+  mildGravity: false,  // 轻微重力
+  noMerge: false,      // 不合并不碎裂（仅弹性碰撞）
+  naturalBall: true,   // 自然球体渲染
+  mergeFlash: true,    // 合并闪光
+  particles: false,    // 碰撞粒子飞溅
+  glow: false,         // 球体发光
+  mergeRipple: false,  // 合并光晕波纹
+  trail: false,        // 拖尾效果
+  dust: false,         // 背景微尘
+  shake: false,        // 屏幕震动
+  clickAdd: false,     // 点击画布添加球
+  dragThrow: false,    // 拖拽甩球
+  longPressAttract: false, // 长按吸引球体
+};
+
+function isEffectOn(key) {
+  return mode === 'relax' && effects[key];
+}
+
+// ==================== 粒子系统 ====================
+let particles = [];
+
+function spawnParticles(x, y, color, count = 8) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: 0.02 + Math.random() * 0.04,
+      color,
+      size: 1.5 + Math.random() * 3,
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles(ctx) {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ==================== 光晕波纹系统 ====================
+let ripples = [];
+
+function spawnRipple(x, y) {
+  ripples.push({ x, y, radius: 5, maxRadius: 80, life: 1 });
+}
+
+function updateRipples() {
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i];
+    r.radius += 3;
+    r.life -= 0.03;
+    if (r.life <= 0) ripples.splice(i, 1);
+  }
+}
+
+function drawRipples(ctx) {
+  for (const r of ripples) {
+    ctx.save();
+    ctx.globalAlpha = r.life * 0.5;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2 * r.life;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ==================== 背景微尘系统 ====================
+let dustParticles = [];
+
+function initDust() {
+  dustParticles = [];
+  for (let i = 0; i < 50; i++) {
+    dustParticles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      size: 0.5 + Math.random() * 1.5,
+      alpha: 0.2 + Math.random() * 0.4,
+      twinkle: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function updateDust() {
+  for (const d of dustParticles) {
+    d.x += d.vx;
+    d.y += d.vy;
+    d.twinkle += 0.02;
+    if (d.x < 0) d.x = W;
+    if (d.x > W) d.x = 0;
+    if (d.y < 0) d.y = H;
+    if (d.y > H) d.y = 0;
+  }
+}
+
+function drawDust(ctx) {
+  for (const d of dustParticles) {
+    const alpha = d.alpha * (0.5 + 0.5 * Math.sin(d.twinkle));
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#aaccff';
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ==================== 屏幕震动 ====================
+let shakeAmount = 0;
+
+function addShake(amount) {
+  shakeAmount = Math.max(shakeAmount, amount);
+}
+
+function getShakeOffset() {
+  if (shakeAmount <= 0) return { x: 0, y: 0 };
+  shakeAmount *= 0.85;
+  if (shakeAmount < 0.1) shakeAmount = 0;
+  return {
+    x: (Math.random() - 0.5) * shakeAmount * 2,
+    y: (Math.random() - 0.5) * shakeAmount * 2,
+  };
+}
 
 // ==================== 颜色映射 ====================
 function getBallColor(volume) {
@@ -208,6 +565,119 @@ function getBallGradient(ball) {
   return grad;
 }
 
+// ==================== 自然球体渲染 ====================
+function drawNaturalBall(ctx, ball) {
+  const r = ball.radius;
+  const x = ball.x, y = ball.y;
+  const color = getBallColor(ball.volume);
+  const v = ball.volume;
+
+  // 提取 HSL 分量，预计算深色变体
+  let dark12 = color, dark25 = color;
+  const hslMatch = color.match(/hsl\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\)/);
+  if (hslMatch) {
+    const h = parseFloat(hslMatch[1]);
+    const s = parseInt(hslMatch[2]);
+    const l = parseInt(hslMatch[3]);
+    dark12 = `hsl(${h}, ${s}%, ${Math.max(0, l - 12)}%)`;
+    dark25 = `hsl(${h}, ${s}%, ${Math.max(0, l - 25)}%)`;
+  }
+
+  ctx.save();
+
+  // 阴影
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = r * 0.2;
+  ctx.shadowOffsetX = 3;
+  ctx.shadowOffsetY = 3;
+
+  // 主体渐变：中心亮 → 边缘暗
+  const bodyGrad = ctx.createRadialGradient(
+    x - r * 0.2, y - r * 0.25, r * 0.05,
+    x, y, r
+  );
+  bodyGrad.addColorStop(0, 'rgba(255,255,255,0.55)');
+  bodyGrad.addColorStop(0.2, color);
+  bodyGrad.addColorStop(0.75, dark12);
+  bodyGrad.addColorStop(1, dark25);
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+
+  ctx.restore();
+
+  // 高光光斑
+  ctx.save();
+  const specR = r * 0.28;
+  const specX = x - r * 0.25;
+  const specY = y - r * 0.3;
+  const specGrad = ctx.createRadialGradient(specX, specY, 0, specX, specY, specR);
+  specGrad.addColorStop(0, 'rgba(255,255,255,0.7)');
+  specGrad.addColorStop(0.5, 'rgba(255,255,255,0.2)');
+  specGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(specX, specY, specR, 0, Math.PI * 2);
+  ctx.fillStyle = specGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // 大球的边缘光
+  if (v >= 30) {
+    ctx.save();
+    const rimGrad = ctx.createRadialGradient(
+      x + r * 0.3, y + r * 0.35, r * 0.5,
+      x + r * 0.3, y + r * 0.35, r * 0.95
+    );
+    rimGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    rimGrad.addColorStop(0.6, 'rgba(255,255,255,0)');
+    rimGrad.addColorStop(1, 'rgba(255,255,255,0.12)');
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 超大球的纹理环
+  if (v >= 60) {
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = r * 0.04;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 合并闪光
+  if (isEffectOn('mergeFlash') && ball.mergeFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = ball.mergeFlash / 10;
+    ctx.beginPath();
+    ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 体积数字
+  if (showNumbers && v >= 10) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(10, r * 0.5)}px 'Segoe UI', 'Microsoft YaHei', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(v, x, y);
+    ctx.restore();
+  }
+}
+
 // ==================== Ball 类 ====================
 let nextId = 1;
 
@@ -221,6 +691,9 @@ class Ball {
     this.volume = volume;
     this.alive = true;
     this.mergeFlash = 0; // 合并闪光帧计数
+    this.squashX = 1; // 挤压变形 X 轴
+    this.squashY = 1; // 挤压变形 Y 轴
+    this.trailHistory = []; // 拖尾历史位置
   }
 
   get radius() {
@@ -237,6 +710,17 @@ class Ball {
     const r = this.radius;
     const realDt = dt * speedMultiplier;
 
+    // 摩擦力/阻尼
+    if (isEffectOn('friction')) {
+      this.vx *= 0.999;
+      this.vy *= 0.999;
+    }
+
+    // 轻微重力
+    if (isEffectOn('mildGravity')) {
+      this.vy += 0.3 * realDt;
+    }
+
     this.x += this.vx * realDt;
     this.y += this.vy * realDt;
 
@@ -244,32 +728,81 @@ class Ball {
     if (this.x - r < 0) {
       this.x = r;
       this.vx = Math.abs(this.vx);
+      if (isEffectOn('elasticityLoss')) this.vx *= 0.9;
     }
     if (this.x + r > W) {
       this.x = W - r;
       this.vx = -Math.abs(this.vx);
+      if (isEffectOn('elasticityLoss')) this.vx *= 0.9;
     }
     if (this.y - r < 0) {
       this.y = r;
       this.vy = Math.abs(this.vy);
+      if (isEffectOn('elasticityLoss')) this.vy *= 0.9;
     }
     if (this.y + r > H) {
       this.y = H - r;
       this.vy = -Math.abs(this.vy);
+      if (isEffectOn('elasticityLoss')) this.vy *= 0.9;
     }
 
     if (this.mergeFlash > 0) this.mergeFlash--;
+
+    // 挤压变形衰减
+    this.squashX += (1 - this.squashX) * 0.15;
+    this.squashY += (1 - this.squashY) * 0.15;
+
+    // 拖尾历史
+    if (isEffectOn('trail')) {
+      this.trailHistory.push({ x: this.x, y: this.y });
+      if (this.trailHistory.length > 8) this.trailHistory.shift();
+    }
   }
 
   draw(ctx) {
     if (!this.alive) return;
 
-    const r = this.radius;
+    // 自然球体渲染
+    if (isEffectOn('naturalBall')) {
+      drawNaturalBall(ctx, this);
+      return;
+    }
 
-    // 阴影
+    const r = this.radius;
+    const color = getBallColor(this.volume);
+
+    // 拖尾效果
+    if (isEffectOn('trail') && this.trailHistory.length > 1) {
+      for (let i = 0; i < this.trailHistory.length - 1; i++) {
+        const t = this.trailHistory[i];
+        const alpha = (i + 1) / this.trailHistory.length * 0.3;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.4)';
-    ctx.shadowBlur = r * 0.3;
+
+    // 挤压变形
+    if (isEffectOn('squash')) {
+      ctx.translate(this.x, this.y);
+      ctx.scale(this.squashX, this.squashY);
+      ctx.translate(-this.x, -this.y);
+    }
+
+    // 球体发光
+    if (isEffectOn('glow')) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = r * 0.8;
+    } else {
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = r * 0.3;
+    }
     ctx.shadowOffsetX = 2;
     ctx.shadowOffsetY = 2;
 
@@ -287,7 +820,7 @@ class Ball {
     ctx.restore();
 
     // 合并闪光
-    if (this.mergeFlash > 0) {
+    if (isEffectOn('mergeFlash') && this.mergeFlash > 0) {
       ctx.save();
       ctx.globalAlpha = this.mergeFlash / 10;
       ctx.beginPath();
@@ -299,7 +832,7 @@ class Ball {
     }
 
     // 体积数字
-    if (this.volume >= 10) {
+    if (showNumbers && this.volume >= 10) {
       ctx.save();
       ctx.fillStyle = '#fff';
       ctx.font = `bold ${Math.max(10, r * 0.5)}px 'Segoe UI', 'Microsoft YaHei', sans-serif`;
@@ -309,6 +842,35 @@ class Ball {
       ctx.shadowBlur = 3;
       ctx.fillText(this.volume, this.x, this.y);
       ctx.restore();
+    }
+  }
+}
+
+// ==================== 引力吸引 ====================
+function applyGravityAttraction() {
+  if (!isEffectOn('gravity')) return;
+  const G = 5;
+  const maxForce = 50;
+  for (let i = 0; i < balls.length; i++) {
+    for (let j = i + 1; j < balls.length; j++) {
+      const a = balls[i], b = balls[j];
+      if (!a.alive || !b.alive) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const range = Math.max(a.radius, b.radius) * 3;
+      const minDist = a.radius + b.radius + 2;
+      if (dist < range && dist > 0.1) {
+        let force = G * a.mass * b.mass / (dist * dist);
+        if (force > maxForce) force = maxForce;
+        const fx = force * dx / dist;
+        const fy = force * dy / dist;
+        const mTotal = a.mass + b.mass;
+        a.vx += fx / mTotal;
+        a.vy += fy / mTotal;
+        b.vx -= fx / mTotal;
+        b.vy -= fy / mTotal;
+      }
     }
   }
 }
@@ -361,6 +923,23 @@ function elasticCollision(a, b, dx, dy, dist) {
   a.vy -= impulse * ny / ma;
   b.vx += impulse * nx / mb;
   b.vy += impulse * ny / mb;
+
+  // 碰撞挤压变形
+  if (isEffectOn('squash')) {
+    const impactForce = Math.abs(vn) * 0.15;
+    a.squashX = 1 - impactForce * 0.5;
+    a.squashY = 1 + impactForce * 0.5;
+    b.squashX = 1 - impactForce * 0.5;
+    b.squashY = 1 + impactForce * 0.5;
+  }
+
+  // 碰撞粒子
+  if (isEffectOn('particles')) {
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    spawnParticles(mx, my, getBallColor(a.volume), 4);
+    spawnParticles(mx, my, getBallColor(b.volume), 4);
+  }
 }
 
 // 完全非弹性碰撞（合并后的速度）
@@ -396,6 +975,21 @@ function handleMerge(big, small) {
 
     spawnSplitBalls(big.x, big.y, excess, big.radius);
     showMessage(`溢出+${excess}`, big.x, big.y);
+  }
+
+  // 合并特效
+  if (isEffectOn('particles')) {
+    spawnParticles(big.x, big.y, getBallColor(big.volume), 16);
+  }
+  if (isEffectOn('mergeRipple')) {
+    spawnRipple(big.x, big.y);
+  }
+  if (isEffectOn('squash')) {
+    big.squashX = 0.7;
+    big.squashY = 1.3;
+  }
+  if (isEffectOn('shake')) {
+    addShake(big.volume * 0.06);
   }
 }
 
@@ -466,11 +1060,21 @@ function calcLossAmount(volume) {
 
   const entry = LOSS_TABLE[key];
 
-  // 应用损失倍率：缩放noLoss概率
-  const adjustedNoLoss = Math.max(0, Math.min(100, entry.noLoss / lossMultiplier));
-  const remaining = 100 - adjustedNoLoss;
+  // 应用损失倍率
+  let adjustedNoLoss, remaining, scale;
   const origRemaining = 100 - entry.noLoss;
-  const scale = origRemaining > 0 ? remaining / origRemaining : 0;
+
+  if (lossMultiplier >= 1.0) {
+    // 倍率 >= 1：减少 noLoss，等比放大损失概率
+    adjustedNoLoss = Math.max(0, entry.noLoss / lossMultiplier);
+    remaining = 100 - adjustedNoLoss;
+    scale = origRemaining > 0 ? remaining / origRemaining : 0;
+  } else {
+    // 倍率 < 1：等比缩小损失概率，noLoss 相应增大
+    remaining = origRemaining * lossMultiplier;
+    adjustedNoLoss = 100 - remaining;
+    scale = lossMultiplier;
+  }
 
   const rand = Math.random() * 100;
   let cumulative = adjustedNoLoss;
@@ -523,6 +1127,12 @@ function processCollisions() {
     // 分离重叠
     separateBalls(a, b, col.dx, col.dy, col.dist, col.overlap);
 
+    // 不合并不碎裂：仅弹性碰撞
+    if (isEffectOn('noMerge')) {
+      elasticCollision(a, b, col.dx, col.dy, col.dist);
+      continue;
+    }
+
     // 判断合并还是弹性碰撞
     const ratioAB = a.volume / b.volume;
     const ratioBA = b.volume / a.volume;
@@ -565,6 +1175,7 @@ const messageEl = document.getElementById('message');
 let messageTimer = null;
 
 function showMessage(text, x, y) {
+  if (!showNumbers) return;
   messageEl.textContent = text;
   messageEl.style.left = x + 'px';
   messageEl.style.top = y + 'px';
@@ -575,13 +1186,53 @@ function showMessage(text, x, y) {
   }, 800);
 }
 
+// ==================== 动态最大球数量 ====================
+function calcMaxBallCount() {
+  const minRadius = Math.sqrt(5) * RADIUS_SCALE;
+  const ballArea = (minRadius * 2 + 2) * (minRadius * 2 + 2);
+  const screenArea = W * H;
+  maxBallCount = Math.min(100, Math.floor(screenArea / ballArea));
+  const slider = document.getElementById('countSlider');
+  slider.max = maxBallCount;
+  if (initialBallCount > maxBallCount) {
+    initialBallCount = maxBallCount;
+    slider.value = maxBallCount;
+    document.getElementById('countVal').textContent = maxBallCount;
+  }
+}
+
 // ==================== 初始化 ====================
+const INITIAL_TOTAL = 35; // 原始总球数，用于比例计算
+
 function createInitialBalls() {
   balls = [];
   nextId = 1;
   lossTriggerCount = 0;
 
-  for (const config of INITIAL_BALLS) {
+  const total = initialBallCount;
+  if (total <= 0) return;
+
+  // 按比例分配各档位数量，保留小数用于 round 修正
+  const scaled = INITIAL_BALLS.map(c => ({ volume: c.volume, count: c.count * total / INITIAL_TOTAL }));
+  let allocated = 0;
+  const counts = scaled.map(c => {
+    const n = Math.round(c.count);
+    allocated += n;
+    return { volume: c.volume, count: n };
+  });
+
+  // 补齐偏差（微调最大档位）
+  let diff = total - allocated;
+  if (diff !== 0) {
+    for (let i = counts.length - 1; i >= 0 && diff !== 0; i--) {
+      const adjust = diff > 0 ? 1 : -1;
+      if (counts[i].count + adjust < 0) continue;
+      counts[i].count += adjust;
+      diff -= adjust;
+    }
+  }
+
+  for (const config of counts) {
     for (let i = 0; i < config.count; i++) {
       const r = Math.sqrt(config.volume) * RADIUS_SCALE;
       let x, y, overlapping;
@@ -594,7 +1245,7 @@ function createInitialBalls() {
         for (const b of balls) {
           const dx = b.x - x;
           const dy = b.y - y;
-          const minDist = b.radius + r + 2; // 额外2px间距
+          const minDist = b.radius + r + 2;
           if (dx * dx + dy * dy < minDist * minDist) {
             overlapping = true;
             break;
@@ -642,6 +1293,10 @@ function gameLoop(timestamp) {
     const subDt = dt / subSteps;
 
     for (let s = 0; s < subSteps; s++) {
+      // 引力吸引
+      applyGravityAttraction();
+      // 长按吸引
+      applyAttractForce();
       // 更新位置
       for (const ball of balls) {
         ball.update(subDt);
@@ -649,10 +1304,25 @@ function gameLoop(timestamp) {
       // 处理碰撞
       processCollisions();
     }
+    // 更新粒子
+    if (isEffectOn('particles')) updateParticles();
+    // 更新光晕
+    if (isEffectOn('mergeRipple')) updateRipples();
+    // 更新微尘
+    if (isEffectOn('dust')) updateDust();
   }
 
   // 渲染
   ctx.clearRect(0, 0, W, H);
+
+  // 屏幕震动
+  let shakeOff = { x: 0, y: 0 };
+  if (isEffectOn('shake')) shakeOff = getShakeOffset();
+  ctx.save();
+  ctx.translate(shakeOff.x, shakeOff.y);
+
+  // 背景微尘
+  if (isEffectOn('dust')) drawDust(ctx);
 
   // 背景网格
   ctx.strokeStyle = 'rgba(255,255,255,0.03)';
@@ -671,9 +1341,22 @@ function gameLoop(timestamp) {
     ctx.stroke();
   }
 
+  // 光晕波纹
+  if (isEffectOn('mergeRipple')) drawRipples(ctx);
+
   for (const ball of balls) {
     ball.draw(ctx);
   }
+
+  // 粒子
+  if (isEffectOn('particles')) drawParticles(ctx);
+
+  ctx.restore();
+
+  // 拖拽甩球视觉反馈
+  drawDragLine(ctx);
+  // 长按吸引视觉反馈
+  drawAttractPoint(ctx);
 
   // 更新UI（每30帧）
   frameCount++;
@@ -697,7 +1380,7 @@ function toggleSpeed() {
   speedMultiplier = SPEED_LEVELS[speedLevel];
   const btn = document.getElementById('btnSpeed');
   btn.textContent = `×${speedMultiplier}`;
-  btn.classList.toggle('active', speedMultiplier > 4);
+  btn.classList.toggle('active', speedMultiplier > 20);
 }
 
 function updateLossMultiplier(val) {
@@ -705,27 +1388,334 @@ function updateLossMultiplier(val) {
   document.getElementById('lossMultVal').textContent = lossMultiplier.toFixed(1) + 'x';
 }
 
+function updateRadiusScale(val) {
+  RADIUS_SCALE = parseFloat(val);
+  document.getElementById('radiusVal').textContent = parseFloat(val).toFixed(1);
+  calcMaxBallCount();
+}
+
+function updateInitialBallCount(val) {
+  const newCount = parseInt(val);
+  document.getElementById('countVal').textContent = newCount;
+  const currentCount = balls.length;
+
+  if (newCount > currentCount) {
+    // 加球
+    const toAdd = newCount - currentCount;
+    for (let i = 0; i < toAdd; i++) {
+      addRandomBall();
+    }
+  } else if (newCount < currentCount) {
+    // 减球
+    const toRemove = currentCount - newCount;
+    removeRandomBalls(toRemove);
+  }
+  initialBallCount = newCount;
+}
+
+// 按 INITIAL_BALLS 比例随机选一个体积
+function pickRandomVolume() {
+  // 构建加权随机：每个 volume 的权重 = 它在 INITIAL_BALLS 中的 count
+  const totalWeight = INITIAL_BALLS.reduce((sum, c) => sum + c.count, 0);
+  let r = Math.random() * totalWeight;
+  for (const c of INITIAL_BALLS) {
+    r -= c.count;
+    if (r <= 0) return c.volume;
+  }
+  return INITIAL_BALLS[INITIAL_BALLS.length - 1].volume;
+}
+
+function addRandomBall() {
+  const vol = pickRandomVolume();
+  const r = Math.sqrt(vol) * RADIUS_SCALE;
+  let x, y, overlapping, attempts = 0;
+  do {
+    x = r + Math.random() * (W - r * 2);
+    y = r + Math.random() * (H - r * 2);
+    overlapping = false;
+    for (const b of balls) {
+      const dx = b.x - x;
+      const dy = b.y - y;
+      const minDist = b.radius + r + 2;
+      if (dx * dx + dy * dy < minDist * minDist) {
+        overlapping = true;
+        break;
+      }
+    }
+    attempts++;
+  } while (overlapping && attempts < 200);
+
+  const speed = 3 + Math.random() * 5;
+  const angle = Math.random() * Math.PI * 2;
+  balls.push(new Ball(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, vol));
+}
+
+function removeRandomBalls(n) {
+  const alive = balls.filter(b => b.alive);
+  // 随机打乱并取前 n 个
+  for (let i = alive.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [alive[i], alive[j]] = [alive[j], alive[i]];
+  }
+  for (let i = 0; i < Math.min(n, alive.length); i++) {
+    alive[i].alive = false;
+  }
+  balls = balls.filter(b => b.alive);
+}
+
+function toggleShowNumbers(checked) {
+  showNumbers = checked;
+}
+
 function resetGame() {
   createInitialBalls();
   updateUI();
   lastTime = 0;
   paused = false;
-  speedLevel = 1;
+  speedLevel = 5;
   speedMultiplier = SPEED_LEVELS[speedLevel];
   lossMultiplier = 1.0;
+  RADIUS_SCALE = 3.8;
+  initialBallCount = 35;
+  showNumbers = true;
+  particles = [];
+  ripples = [];
+  shakeAmount = 0;
   document.getElementById('lossSlider').value = 1;
   document.getElementById('lossMultVal').textContent = '1.0x';
+  document.getElementById('radiusSlider').value = 3.8;
+  document.getElementById('radiusVal').textContent = '3.8';
+  calcMaxBallCount();
+  document.getElementById('countSlider').value = 35;
+  document.getElementById('countVal').textContent = '35';
+  document.getElementById('showNumbersCheck').checked = true;
   document.getElementById('btnPause').textContent = '暂停';
   document.getElementById('btnPause').classList.remove('active');
-  document.getElementById('btnSpeed').textContent = '×4';
+  document.getElementById('btnSpeed').textContent = '×20';
   document.getElementById('btnSpeed').classList.remove('active');
+}
+
+// ==================== 设置面板交互 ====================
+function toggleSettings() {
+  const panel = document.getElementById('settings-panel');
+  const overlay = document.getElementById('settings-overlay');
+  const show = !panel.classList.contains('show');
+  panel.classList.toggle('show', show);
+  overlay.classList.toggle('show', show);
+}
+
+function toggleSection(title) {
+  title.classList.toggle('collapsed');
+  title.nextElementSibling.classList.toggle('collapsed');
+}
+
+function updateEffect(cb) {
+  effects[cb.dataset.key] = cb.checked;
+}
+
+function switchMode(m) {
+  mode = m;
+  document.getElementById('modeRelax').classList.toggle('active', m === 'relax');
+  document.getElementById('modeClassic').classList.toggle('active', m === 'classic');
+  if (m === 'classic') {
+    particles = [];
+    ripples = [];
+    shakeAmount = 0;
+  }
+}
+
+// ==================== 交互：点击添加 / 拖拽甩球 / 长按吸引 ====================
+let dragStart = null, dragCurrent = null;
+let attractPoint = null, isAttractMode = false;
+let longPressTimer = null;
+let canvasPressed = false;
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function onCanvasDown(e) {
+  e.preventDefault();
+  canvasPressed = true;
+  const pos = getCanvasPos(e);
+
+  if (isEffectOn('dragThrow')) {
+    dragStart = pos;
+    dragCurrent = pos;
+    return;
+  }
+
+  if (isEffectOn('longPressAttract')) {
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      attractPoint = pos;
+      isAttractMode = true;
+    }, 500);
+  }
+}
+
+function onCanvasMove(e) {
+  if (!canvasPressed) return;
+  const pos = getCanvasPos(e);
+
+  if (isEffectOn('dragThrow') && dragStart) {
+    dragCurrent = pos;
+    return;
+  }
+
+  if (isAttractMode) {
+    attractPoint = pos;
+  }
+}
+
+function onCanvasUp(e) {
+  canvasPressed = false;
+  clearTimeout(longPressTimer);
+
+  if (isEffectOn('dragThrow') && dragStart && dragCurrent) {
+    const dx = dragStart.x - dragCurrent.x;
+    const dy = dragStart.y - dragCurrent.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 10) {
+      const vol = 5 + Math.floor(Math.random() * 8) * 5;
+      const speed = Math.min(dist * 0.4, 25);
+      balls.push(new Ball(dragStart.x, dragStart.y, dx * 0.4, dy * 0.4, vol));
+    }
+    dragStart = null;
+    dragCurrent = null;
+  }
+
+  if (isAttractMode) {
+    isAttractMode = false;
+    attractPoint = null;
+  }
+}
+
+canvas.addEventListener('mousedown', onCanvasDown);
+canvas.addEventListener('mousemove', onCanvasMove);
+canvas.addEventListener('mouseup', onCanvasUp);
+canvas.addEventListener('mouseleave', onCanvasUp);
+canvas.addEventListener('touchstart', onCanvasDown, { passive: false });
+canvas.addEventListener('touchmove', onCanvasMove, { passive: false });
+canvas.addEventListener('touchend', onCanvasUp);
+
+canvas.addEventListener('click', (e) => {
+  if (!isEffectOn('clickAdd')) return;
+  const pos = getCanvasPos(e);
+  const vol = 5 + Math.floor(Math.random() * 10) * 5;
+  const angle = Math.random() * Math.PI * 2;
+  const speed = 3 + Math.random() * 5;
+  balls.push(new Ball(pos.x, pos.y, Math.cos(angle) * speed, Math.sin(angle) * speed, vol));
+});
+
+// 右键删除球
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const pos = getCanvasPos(e);
+  let closest = null, closestDist = Infinity;
+  for (const ball of balls) {
+    if (!ball.alive) continue;
+    const dx = ball.x - pos.x;
+    const dy = ball.y - pos.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < ball.radius + 4 && dist < closestDist) {
+      closest = ball;
+      closestDist = dist;
+    }
+  }
+  if (closest) {
+    closest.alive = false;
+    balls = balls.filter(b => b.alive);
+  }
+});
+
+// 长按吸引：在 gameLoop 中施加力
+function applyAttractForce() {
+  if (!isAttractMode || !attractPoint) return;
+  const strength = 400;
+  for (const ball of balls) {
+    if (!ball.alive) continue;
+    const dx = attractPoint.x - ball.x;
+    const dy = attractPoint.y - ball.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 1) continue;
+    const force = Math.min(strength / dist, 60);
+    ball.vx += force * dx / dist;
+    ball.vy += force * dy / dist;
+  }
+}
+
+// 拖拽甩球视觉反馈
+function drawDragLine(ctx) {
+  if (!isEffectOn('dragThrow') || !dragStart || !dragCurrent) return;
+  const dx = dragCurrent.x - dragStart.x;
+  const dy = dragCurrent.y - dragStart.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist < 5) return;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(dragStart.x, dragStart.y);
+  ctx.lineTo(dragCurrent.x, dragCurrent.y);
+  ctx.stroke();
+
+  // 箭头
+  const angle = Math.atan2(dy, dx);
+  const arrowLen = 12;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(dragCurrent.x, dragCurrent.y);
+  ctx.lineTo(
+    dragCurrent.x - arrowLen * Math.cos(angle - 0.5),
+    dragCurrent.y - arrowLen * Math.sin(angle - 0.5)
+  );
+  ctx.lineTo(
+    dragCurrent.x - arrowLen * Math.cos(angle + 0.5),
+    dragCurrent.y - arrowLen * Math.sin(angle + 0.5)
+  );
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fill();
+  ctx.restore();
+}
+
+// 长按吸引视觉反馈
+function drawAttractPoint(ctx) {
+  if (!isAttractMode || !attractPoint) return;
+  const t = Date.now() / 1000;
+  const pulse = 1 + 0.4 * Math.sin(t * 5);
+  ctx.save();
+  // 外圈脉冲
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(attractPoint.x, attractPoint.y, 20 * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+  // 内圈
+  ctx.beginPath();
+  ctx.arc(attractPoint.x, attractPoint.y, 12, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.stroke();
+  // 中心点
+  ctx.beginPath();
+  ctx.arc(attractPoint.x, attractPoint.y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fill();
+  ctx.restore();
 }
 
 // ==================== 启动 ====================
 buildLegend();
+initDust();
 createInitialBalls();
 updateUI();
 requestAnimationFrame(gameLoop);
 </script>
-</body>
-</html>
+
+</body></html>
