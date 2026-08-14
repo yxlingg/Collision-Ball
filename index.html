@@ -290,13 +290,11 @@
   <div class="section-title" onclick="toggleSection(this)">视觉特效</div>
   <div class="section-body">
     <label><input type="checkbox" data-key="naturalBall" checked="" onchange="updateEffect(this)"> 自然球体渲染</label>
-    <label><input type="checkbox" data-key="mergeFlash" checked="" onchange="updateEffect(this)"> 合并闪光</label>
+    <label><input type="checkbox" data-key="mergeFlash" onchange="updateEffect(this)"> 合并闪光</label>
     <label><input type="checkbox" data-key="particles" onchange="updateEffect(this)"> 碰撞粒子飞溅</label>
     <label><input type="checkbox" data-key="glow" onchange="updateEffect(this)"> 球体发光</label>
-    <label><input type="checkbox" data-key="mergeRipple" onchange="updateEffect(this)"> 合并光晕波纹</label>
-    <label><input type="checkbox" data-key="trail" onchange="updateEffect(this)"> 拖尾效果</label>
     <label><input type="checkbox" data-key="dust" onchange="updateEffect(this)"> 背景微尘</label>
-    <label><input type="checkbox" data-key="shake" onchange="updateEffect(this)"> 屏幕震动</label>
+    <label><input type="checkbox" data-key="gravityField" onchange="updateEffect(this)"> 引力场光晕</label>
   </div>
   <div class="section-title" onclick="toggleSection(this)">交互玩法</div>
   <div class="section-body">
@@ -321,7 +319,7 @@ let screenScale = 1.0; // 屏幕自适应缩放
 let initialBallCount = 35; // 起始球数量，默认35
 let maxBallCount = 100; // 动态计算的最大球数量
 
-// 初始配置：10个等级
+// 初始配置：20个等级
 const INITIAL_BALLS = [
   { volume: 5,  count: 8 },
   { volume: 10, count: 6 },
@@ -333,6 +331,16 @@ const INITIAL_BALLS = [
   { volume: 40, count: 2 },
   { volume: 45, count: 1 },
   { volume: 50, count: 1 },
+  { volume: 55, count: 1 },
+  { volume: 60, count: 1 },
+  { volume: 65, count: 1 },
+  { volume: 70, count: 1 },
+  { volume: 75, count: 1 },
+  { volume: 80, count: 1 },
+  { volume: 85, count: 1 },
+  { volume: 90, count: 1 },
+  { volume: 95, count: 1 },
+  { volume: 100, count: 1 },
 ];
 
 // ==================== Canvas 设置 ====================
@@ -405,13 +413,11 @@ const effects = {
   mildGravity: false,  // 轻微重力
   noMerge: false,      // 不合并不碎裂（仅弹性碰撞）
   naturalBall: true,   // 自然球体渲染
-  mergeFlash: true,    // 合并闪光
+  mergeFlash: false,   // 合并闪光
   particles: false,    // 碰撞粒子飞溅
   glow: false,         // 球体发光
-  mergeRipple: false,  // 合并光晕波纹
-  trail: false,        // 拖尾效果
   dust: false,         // 背景微尘
-  shake: false,        // 屏幕震动
+  gravityField: false, // 引力场光晕
   clickAdd: false,     // 点击画布添加球
   dragThrow: false,    // 拖拽甩球
   longPressAttract: false, // 长按吸引球体
@@ -427,7 +433,7 @@ let particles = [];
 function spawnParticles(x, y, color, count = 8) {
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 2 + Math.random() * 6;
+    const speed = 1 + Math.random() * 4;
     particles.push({
       x, y,
       vx: Math.cos(angle) * speed,
@@ -462,48 +468,19 @@ function drawParticles(ctx) {
   }
 }
 
-// ==================== 光晕波纹系统 ====================
-let ripples = [];
-
-function spawnRipple(x, y) {
-  ripples.push({ x, y, radius: 5, maxRadius: 80, life: 1 });
-}
-
-function updateRipples() {
-  for (let i = ripples.length - 1; i >= 0; i--) {
-    const r = ripples[i];
-    r.radius += 3;
-    r.life -= 0.03;
-    if (r.life <= 0) ripples.splice(i, 1);
-  }
-}
-
-function drawRipples(ctx) {
-  for (const r of ripples) {
-    ctx.save();
-    ctx.globalAlpha = r.life * 0.5;
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2 * r.life;
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-
 // ==================== 背景微尘系统 ====================
 let dustParticles = [];
 
 function initDust() {
   dustParticles = [];
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 100; i++) {
     dustParticles.push({
       x: Math.random() * W,
       y: Math.random() * H,
       vx: (Math.random() - 0.5) * 0.3,
       vy: (Math.random() - 0.5) * 0.3,
-      size: 0.5 + Math.random() * 1.5,
-      alpha: 0.2 + Math.random() * 0.4,
+      size: 0.3 + Math.random() * 2.2,
+      alpha: 0.1 + Math.random() * 0.6,
       twinkle: Math.random() * Math.PI * 2,
     });
   }
@@ -532,23 +509,6 @@ function drawDust(ctx) {
     ctx.fill();
     ctx.restore();
   }
-}
-
-// ==================== 屏幕震动 ====================
-let shakeAmount = 0;
-
-function addShake(amount) {
-  shakeAmount = Math.max(shakeAmount, amount);
-}
-
-function getShakeOffset() {
-  if (shakeAmount <= 0) return { x: 0, y: 0 };
-  shakeAmount *= 0.85;
-  if (shakeAmount < 0.1) shakeAmount = 0;
-  return {
-    x: (Math.random() - 0.5) * shakeAmount * 2,
-    y: (Math.random() - 0.5) * shakeAmount * 2,
-  };
 }
 
 // ==================== 颜色映射 ====================
@@ -703,7 +663,6 @@ class Ball {
     this.mergeFlash = 0; // 合并闪光帧计数
     this.squashX = 1; // 挤压变形 X 轴
     this.squashY = 1; // 挤压变形 Y 轴
-    this.trailHistory = []; // 拖尾历史位置
     
     // 吸收动画相关
     this.absorbing = false; // 是否正在被吸收
@@ -711,6 +670,11 @@ class Ball {
     this.absorbProgress = 0; // 吸收进度 0-1
     this.absorbInitialVolume = 0; // 初始体积
     this.absorbInitialTargetVolume = 0; // 目标球初始体积
+    
+    // 俘获机制相关
+    this.capturedBy = null; // 被哪个球俘获
+    this.capturePhase = 0; // 俘获相位（用于轨道运动）
+    this.capturedBalls = []; // 俘获了哪些球
   }
 
   get radius() {
@@ -808,12 +772,6 @@ class Ball {
     // 挤压变形衰减
     this.squashX += (1 - this.squashX) * 0.15;
     this.squashY += (1 - this.squashY) * 0.15;
-
-    // 拖尾历史
-    if (isEffectOn('trail')) {
-      this.trailHistory.push({ x: this.x, y: this.y });
-      if (this.trailHistory.length > 8) this.trailHistory.shift();
-    }
   }
 
   draw(ctx) {
@@ -827,6 +785,27 @@ class Ball {
       ctx.globalAlpha = alpha;
     }
 
+    // 引力场光晕（只有俘获了其他球时才显示）
+    if (isEffectOn('gravityField') && this.capturedBalls && this.capturedBalls.length > 0) {
+      const r = this.radius;
+      const color = getBallColor(this.volume);
+      const glowRadius = r * 2.5;
+      
+      // 极轻微闪烁
+      const pulse = 0.12 + 0.03 * Math.sin(Date.now() * 0.002);
+      
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      const grad = ctx.createRadialGradient(this.x, this.y, r, this.x, this.y, glowRadius);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // 自然球体渲染
     if (isEffectOn('naturalBall')) {
       drawNaturalBall(ctx, this);
@@ -836,21 +815,6 @@ class Ball {
 
     const r = this.radius;
     const color = getBallColor(this.volume);
-
-    // 拖尾效果
-    if (isEffectOn('trail') && this.trailHistory.length > 1) {
-      for (let i = 0; i < this.trailHistory.length - 1; i++) {
-        const t = this.trailHistory[i];
-        const alpha = (i + 1) / this.trailHistory.length * 0.3;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, r * 0.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
 
     ctx.save();
 
@@ -924,11 +888,16 @@ function applyGravityAttraction() {
     for (let j = i + 1; j < balls.length; j++) {
       const a = balls[i], b = balls[j];
       if (!a.alive || !b.alive) continue;
+      
+      // 跳过正在被吸收的球
+      if (a.absorbing || b.absorbing) continue;
+      
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const range = Math.max(a.radius, b.radius) * 3;
       const minDist = a.radius + b.radius + 2;
+      
       if (dist < range && dist > 0.1) {
         let force = G * a.mass * b.mass / (dist * dist);
         if (force > maxForce) force = maxForce;
@@ -940,6 +909,124 @@ function applyGravityAttraction() {
         b.vx -= fx / mTotal;
         b.vy -= fy / mTotal;
       }
+    }
+  }
+}
+
+// ==================== 引力俘获系统 ====================
+function applyCaptureMechanism() {
+  if (!isEffectOn('gravity')) return;
+  
+  const captureRangeMultiplier = 8; // 俘获范围：大球半径的8倍
+  const minCaptureVolumeRatio = 2; // 最小俘获体积比
+  
+  // 清理已死亡的俘获关系
+  for (const ball of balls) {
+    if (ball.capturedBy && !ball.capturedBy.alive) {
+      ball.capturedBy = null;
+    }
+  }
+  
+  // 更新大球的capturedBalls列表
+  for (const ball of balls) {
+    ball.capturedBalls = balls.filter(b => b.capturedBy === ball && b.alive);
+  }
+  
+  for (let i = 0; i < balls.length; i++) {
+    const big = balls[i];
+    if (!big.alive || big.absorbing) continue;
+    
+    // 只考虑体积 >= 30 的球作为俘获者
+    if (big.volume < 30) continue;
+    
+    const captureRange = big.radius * captureRangeMultiplier;
+    
+    for (let j = 0; j < balls.length; j++) {
+      if (i === j) continue;
+      const small = balls[j];
+      if (!small.alive || small.absorbing) continue;
+      
+      // 检查体积比
+      if (big.volume < small.volume * minCaptureVolumeRatio) continue;
+      
+      // 已经被其他球俘获
+      if (small.capturedBy && small.capturedBy !== big) continue;
+      
+      const dx = small.x - big.x;
+      const dy = small.y - big.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      
+      // 检查是否在俘获范围内
+      if (dist > captureRange || dist < big.radius + small.radius + 5) continue;
+      
+      // 检查速度方向（不能直接朝向大球）
+      const radialVel = (small.vx * dx + small.vy * dy) / dist;
+      const speed = Math.sqrt(small.vx * small.vx + small.vy * small.vy);
+      
+      // 如果速度太快或方向太径向，不俘获
+      if (radialVel < -speed * 0.7) continue;
+      
+      // 俘获小球
+      if (!small.capturedBy) {
+        small.capturedBy = big;
+        small.capturePhase = Math.atan2(dy, dx);
+        
+        // 设置切向速度（椭圆轨道）
+        const tangentialSpeed = speed * 0.8;
+        const perpX = -dy / dist;
+        const perpY = dx / dist;
+        small.vx = perpX * tangentialSpeed;
+        small.vy = perpY * tangentialSpeed;
+      }
+    }
+  }
+  
+  // 更新被俘获球的轨道运动
+  for (const ball of balls) {
+    if (!ball.alive || !ball.capturedBy) continue;
+    
+    const captor = ball.capturedBy;
+    if (!captor.alive) {
+      ball.capturedBy = null;
+      continue;
+    }
+    
+    const dx = ball.x - captor.x;
+    const dy = ball.y - captor.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    
+    // 检查是否脱离俘获（碰撞或距离过远）
+    if (dist > captor.radius * captureRangeMultiplier * 1.2) {
+      ball.capturedBy = null;
+      continue;
+    }
+    
+    // 检查是否太近（触发合并）
+    if (dist < captor.radius + ball.radius + 3) {
+      // 触发合并动画
+      ball.absorbing = true;
+      ball.absorbTarget = captor;
+      ball.absorbProgress = 0;
+      ball.absorbInitialVolume = ball.volume;
+      ball.absorbInitialTargetVolume = captor.volume;
+      captor.mergeFlash = 15;
+      ball.capturedBy = null;
+      continue;
+    }
+    
+    // 施加向心力（万有引力）
+    const G = 8;
+    const force = G * captor.volume / (dist * dist);
+    const maxForce = 30;
+    const actualForce = Math.min(force, maxForce);
+    
+    ball.vx -= actualForce * dx / dist;
+    ball.vy -= actualForce * dy / dist;
+    
+    // 如果开启摩擦力，轨道衰减
+    if (isEffectOn('friction')) {
+      ball.vx *= 0.998;
+      ball.vy *= 0.998;
     }
   }
 }
@@ -1051,12 +1138,6 @@ function handleMerge(big, small) {
   // 粒子特效
   if (isEffectOn('particles')) {
     spawnParticles(big.x, big.y, getBallColor(big.volume), 12);
-  }
-  if (isEffectOn('mergeRipple')) {
-    spawnRipple(big.x, big.y);
-  }
-  if (isEffectOn('shake')) {
-    addShake(big.volume * 0.04);
   }
 }
 
@@ -1190,6 +1271,10 @@ function processCollisions() {
     const a = balls[col.i];
     const b = balls[col.j];
     if (!a.alive || !b.alive) continue;
+
+    // 碰撞时清除俘获状态
+    if (a.capturedBy) a.capturedBy = null;
+    if (b.capturedBy) b.capturedBy = null;
 
     // 分离重叠
     separateBalls(a, b, col.dx, col.dy, col.dist, col.overlap);
@@ -1362,6 +1447,8 @@ function gameLoop(timestamp) {
     for (let s = 0; s < subSteps; s++) {
       // 引力吸引
       applyGravityAttraction();
+      // 引力俘获
+      applyCaptureMechanism();
       // 长按吸引
       applyAttractForce();
       // 更新位置
@@ -1373,20 +1460,12 @@ function gameLoop(timestamp) {
     }
     // 更新粒子
     if (isEffectOn('particles')) updateParticles();
-    // 更新光晕
-    if (isEffectOn('mergeRipple')) updateRipples();
     // 更新微尘
     if (isEffectOn('dust')) updateDust();
   }
 
   // 渲染
   ctx.clearRect(0, 0, W, H);
-
-  // 屏幕震动
-  let shakeOff = { x: 0, y: 0 };
-  if (isEffectOn('shake')) shakeOff = getShakeOffset();
-  ctx.save();
-  ctx.translate(shakeOff.x, shakeOff.y);
 
   // 背景微尘
   if (isEffectOn('dust')) drawDust(ctx);
@@ -1408,17 +1487,12 @@ function gameLoop(timestamp) {
     ctx.stroke();
   }
 
-  // 光晕波纹
-  if (isEffectOn('mergeRipple')) drawRipples(ctx);
-
   for (const ball of balls) {
     ball.draw(ctx);
   }
 
   // 粒子
   if (isEffectOn('particles')) drawParticles(ctx);
-
-  ctx.restore();
 
   // 拖拽甩球视觉反馈
   drawDragLine(ctx);
@@ -1546,8 +1620,6 @@ function resetGame() {
   initialBallCount = 35;
   showNumbers = true;
   particles = [];
-  ripples = [];
-  shakeAmount = 0;
   document.getElementById('lossSlider').value = 1;
   document.getElementById('lossMultVal').textContent = '1.0x';
   document.getElementById('radiusSlider').value = 3.8;
@@ -1586,8 +1658,6 @@ function switchMode(m) {
   document.getElementById('modeClassic').classList.toggle('active', m === 'classic');
   if (m === 'classic') {
     particles = [];
-    ripples = [];
-    shakeAmount = 0;
   }
 }
 
