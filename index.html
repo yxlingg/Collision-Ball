@@ -704,6 +704,13 @@ class Ball {
     this.squashX = 1; // 挤压变形 X 轴
     this.squashY = 1; // 挤压变形 Y 轴
     this.trailHistory = []; // 拖尾历史位置
+    
+    // 吸收动画相关
+    this.absorbing = false; // 是否正在被吸收
+    this.absorbTarget = null; // 被吸收的目标（大球）
+    this.absorbProgress = 0; // 吸收进度 0-1
+    this.absorbInitialVolume = 0; // 初始体积
+    this.absorbInitialTargetVolume = 0; // 目标球初始体积
   }
 
   get radius() {
@@ -719,6 +726,46 @@ class Ball {
 
     const r = this.radius;
     const realDt = dt * speedMultiplier;
+
+    // 处理吸收动画
+    if (this.absorbing && this.absorbTarget) {
+      this.absorbProgress += realDt * 2.5; // 约0.4秒完成吸收
+      
+      if (this.absorbProgress >= 1) {
+        // 吸收完成
+        this.alive = false;
+        return;
+      }
+      
+      // 向目标移动
+      const dx = this.absorbTarget.x - this.x;
+      const dy = this.absorbTarget.y - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 0.1) {
+        const moveSpeed = dist * 8; // 加速靠近
+        this.x += (dx / dist) * moveSpeed * realDt;
+        this.y += (dy / dist) * moveSpeed * realDt;
+      }
+      
+      // 体积逐渐减小
+      const volumeProgress = Math.pow(this.absorbProgress, 1.5); // 非线性衰减
+      this.volume = this.absorbInitialVolume * (1 - volumeProgress);
+      
+      // 目标球体积逐渐增大
+      const targetVolumeGain = this.absorbInitialVolume * volumeProgress;
+      const volumePerFrame = targetVolumeGain * realDt * 2.5;
+      if (this.absorbTarget.volume < this.absorbInitialTargetVolume + this.absorbInitialVolume) {
+        this.absorbTarget.volume += volumePerFrame;
+        // 限制最大体积
+        if (this.absorbTarget.volume > VOLUME_MAX) {
+          this.absorbTarget.volume = VOLUME_MAX;
+        }
+      }
+      
+      // 速度衰减
+      this.vx *= 0.85;
+      this.vy *= 0.85;
+    }
 
     // 摩擦力/阻尼
     if (isEffectOn('friction')) {
@@ -772,9 +819,18 @@ class Ball {
   draw(ctx) {
     if (!this.alive) return;
 
+    // 正在被吸收的小球透明度逐渐降低
+    let alpha = 1;
+    if (this.absorbing) {
+      alpha = 1 - Math.pow(this.absorbProgress, 2); // 非线性透明度衰减
+      ctx.save();
+      ctx.globalAlpha = alpha;
+    }
+
     // 自然球体渲染
     if (isEffectOn('naturalBall')) {
       drawNaturalBall(ctx, this);
+      if (this.absorbing) ctx.restore();
       return;
     }
 
@@ -853,6 +909,9 @@ class Ball {
       ctx.fillText(this.volume, this.x, this.y);
       ctx.restore();
     }
+    
+    // 恢复吸收动画的透明度
+    if (this.absorbing) ctx.restore();
   }
 }
 
@@ -963,43 +1022,41 @@ function inelasticVelocity(a, b) {
 
 // ==================== 合并逻辑 ====================
 function handleMerge(big, small) {
-  const newVolume = big.volume + small.volume;
-
-  if (newVolume <= VOLUME_MAX) {
-    // 正常合并
-    const vel = inelasticVelocity(big, small);
-    big.volume = newVolume;
-    big.vx = vel.vx;
-    big.vy = vel.vy;
-    big.mergeFlash = 10;
-    small.alive = false;
-  } else {
-    // 溢出：超过100的部分变成单个新球
-    const excess = newVolume - VOLUME_MAX;
-    big.volume = VOLUME_MAX;
-    const vel = inelasticVelocity(big, small);
-    big.vx = vel.vx;
-    big.vy = vel.vy;
-    big.mergeFlash = 10;
-    small.alive = false;
-
-    spawnSplitBalls(big.x, big.y, excess, big.radius);
-    showMessage(`溢出+${excess}`, big.x, big.y);
+  // 如果小球已经在被吸收中，不再重复触发
+  if (small.absorbing) return;
+  
+  // 启动吸收动画
+  small.absorbing = true;
+  small.absorbTarget = big;
+  small.absorbProgress = 0;
+  small.absorbInitialVolume = small.volume;
+  small.absorbInitialTargetVolume = big.volume;
+  
+  // 计算合并后的速度（用于动画结束后）
+  const vel = inelasticVelocity(big, small);
+  big.vx = vel.vx;
+  big.vy = vel.vy;
+  
+  // 初始挤压变形
+  if (isEffectOn('squash')) {
+    big.squashX = 0.85;
+    big.squashY = 1.15;
+    small.squashX = 1.2;
+    small.squashY = 0.8;
   }
-
-  // 合并特效
+  
+  // 合并闪光
+  big.mergeFlash = 15;
+  
+  // 粒子特效
   if (isEffectOn('particles')) {
-    spawnParticles(big.x, big.y, getBallColor(big.volume), 16);
+    spawnParticles(big.x, big.y, getBallColor(big.volume), 12);
   }
   if (isEffectOn('mergeRipple')) {
     spawnRipple(big.x, big.y);
   }
-  if (isEffectOn('squash')) {
-    big.squashX = 0.7;
-    big.squashY = 1.3;
-  }
   if (isEffectOn('shake')) {
-    addShake(big.volume * 0.06);
+    addShake(big.volume * 0.04);
   }
 }
 
